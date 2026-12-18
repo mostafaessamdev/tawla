@@ -30,6 +30,7 @@
   --wrap:1120px;
 }
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html,body{margin:0}
 body{
   background:
@@ -94,8 +95,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 .steps li span{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;border:1px solid var(--line-2);font-family:PlexArabic,monospace;font-size:11px}
 .steps li.on{color:var(--text);border-color:var(--accent)}
 .steps li.on span{border-color:var(--accent);color:var(--accent);background:rgba(245,165,36,.1)}
-.steps li.done{color:var(--muted)}
-.steps li.done span{border-color:rgba(61,220,151,.5);color:var(--ok)}
+.steps li.is-done{color:var(--muted)}
+.steps li.is-done span{border-color:rgba(61,220,151,.5);color:var(--ok)}
 
 .step{display:none}
 .step.on{display:block;animation:fade .25s ease}
@@ -105,7 +106,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .field-head h3{font-size:14.5px;font-weight:600;color:var(--text)}
 .hint{font-size:12px;color:var(--dim)}
 .chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}
-.day{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:74px;padding:10px 12px;border:1px solid var(--line);border-radius:11px;background:var(--panel-2);color:var(--muted);font-size:12.5px;transition:.15s}
+.day{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:88px;padding:10px 12px;border:1px solid var(--line);border-radius:11px;background:var(--panel-2);color:var(--muted);font-size:12.5px;transition:.15s}
 .day b{font-size:14px;color:var(--text);font-weight:600}
 .day .num{font-size:11px;color:var(--dim)}
 .day:hover{border-color:var(--line-2)}
@@ -159,7 +160,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .tbl.sel .body{fill:rgba(245,165,36,.24);stroke:var(--accent);stroke-width:2.2}
 .tbl.sel .seat{fill:rgba(245,165,36,.3);stroke:var(--accent)}
 .tbl.sel .lbl{fill:#fff}
-.zone-lbl{fill:#4b5464;font-family:PlexArabic,monospace;font-size:10px;letter-spacing:.18em}
+.zone-lbl{direction:ltr;fill:#4b5464;font-family:PlexArabic,monospace;font-size:10px;letter-spacing:.18em}
 .legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:12px;font-size:12px;color:var(--muted)}
 .legend span{display:inline-flex;align-items:center;gap:6px}
 .lg{width:11px;height:11px;border-radius:50%;border:1.5px solid}
@@ -327,7 +328,7 @@ textarea{resize:vertical;min-height:64px}
         </div>
 
         <div class="map">
-          <svg id="floor" viewBox="0 0 760 440" role="img" aria-labelledby="floorTitle">
+          <svg id="floor" viewBox="0 0 760 400" role="img" aria-labelledby="floorTitle">
             <title id="floorTitle">خريطة طاولات المطعم</title>
           </svg>
         </div>
@@ -469,6 +470,15 @@ textarea{resize:vertical;min-height:64px}
     var d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
     return AR_DAYS[d.getDay()] + ' ' + d.getDate() + ' ' + AR_MONTHS[d.getMonth()];
   }
+  function ar(n, one, two, few, many) {
+    if (n === 1) return one;
+    if (n === 2) return two;
+    if (n >= 3 && n <= 10) return few;
+    return many;
+  }
+  function tablesWord(n) { return ar(n, 'طاولة واحدة', 'طاولتان', n + ' طاولات', n + ' طاولة'); }
+  function guestsWord(n) { return ar(n, 'ضيف واحد', 'ضيفين', n + ' ضيوف', n + ' ضيف'); }
+
   function tableById(id) {
     for (var i = 0; i < TABLES.length; i++) if (TABLES[i].id === id) return TABLES[i];
     return null;
@@ -543,7 +553,8 @@ textarea{resize:vertical;min-height:64px}
     var active = bookings.filter(function (b) { return b.date === d && b.status !== 'cancelled'; });
     var guests = active.reduce(function (s, b) { return s + b.party; }, 0);
     el.todayLoad.textContent = active.length
-      ? 'اليوم: ' + active.length + ' حجز · ' + guests + ' ضيف'
+      ? 'اليوم: ' + ar(active.length, 'حجز واحد', 'حجزان', active.length + ' حجوزات', active.length + ' حجز') +
+        ' · ' + ar(guests, 'ضيف واحد', 'ضيفان', guests + ' ضيوف', guests + ' ضيف')
       : 'اليوم: لا حجوزات بعد';
   }
 
@@ -560,7 +571,7 @@ textarea{resize:vertical;min-height:64px}
       b.className = 'day' + (key === state.date ? ' on' : '');
       b.setAttribute('aria-pressed', key === state.date ? 'true' : 'false');
       var label = i === 0 ? 'اليوم' : (i === 1 ? 'غدًا' : AR_DAYS[d.getDay()]);
-      b.innerHTML = '<span>' + label + '</span><b class="num">' + d.getDate() + '</b><span class="num">' + AR_MONTHS[d.getMonth()].slice(0, 4) + '</span>';
+      b.innerHTML = '<span>' + label + '</span><b class="num">' + d.getDate() + '</b><span class="num">' + AR_MONTHS[d.getMonth()] + '</span>';
       b.addEventListener('click', function (k) {
         state.date = k;
         state.table = null;
@@ -586,7 +597,7 @@ textarea{resize:vertical;min-height:64px}
       b.className = 'slot' + (t === state.time ? ' on' : '');
       b.disabled = free === 0;
       b.setAttribute('aria-pressed', t === state.time ? 'true' : 'false');
-      b.innerHTML = '<b>' + fmtTime(t) + '</b><small>' + (free === 0 ? 'مكتمل' : free + ' طاولة') + '</small>';
+      b.innerHTML = '<b>' + fmtTime(t) + '</b><small>' + (free === 0 ? 'مكتمل' : tablesWord(free)) + '</small>';
       b.addEventListener('click', function () {
         state.time = t; state.table = null;
         renderSlots(); renderMap(); renderPick();
@@ -599,7 +610,7 @@ textarea{resize:vertical;min-height:64px}
     } else {
       var n = freeTables(state.date, state.time, state.party).length;
       el.step1Note.textContent = n
-        ? n + ' طاولة تناسب ' + state.party + (state.party > 2 ? ' ضيوف' : ' ضيفين') + ' في ' + fmtTime(state.time) + '.'
+        ? tablesWord(n) + ' تناسب ' + guestsWord(state.party) + ' في ' + fmtTime(state.time) + '.'
         : 'مفيش طاولة فاضية في الوقت ده. جرّب وقت تاني.';
     }
   }
@@ -676,7 +687,7 @@ textarea{resize:vertical;min-height:64px}
       return t.zone === state.zone && state.time && t.cap >= state.party && !isBusy(t.id, state.date, state.time);
     }).length;
     el.mapHint.textContent = state.time
-      ? zoneFree + ' طاولة تناسب ' + state.party + ' في ' + fmtTime(state.time)
+      ? tablesWord(zoneFree) + ' تناسب ' + guestsWord(state.party) + ' في ' + fmtTime(state.time)
       : 'اختار الوقت في الخطوة الأولى.';
   }
 
@@ -709,7 +720,7 @@ textarea{resize:vertical;min-height:64px}
     $$('#steps li').forEach(function (li) {
       var k = Number(li.getAttribute('data-for'));
       li.classList.toggle('on', k === n);
-      li.classList.toggle('done', k < n);
+      li.classList.toggle('is-done', k < n);
     });
     if (n === 3) renderSummary();
     var top = el.wizard.getBoundingClientRect().top + window.pageYOffset - 80;
@@ -729,7 +740,7 @@ textarea{resize:vertical;min-height:64px}
 
   function phoneOK(v) {
     var digits = v.replace(/[^\d+]/g, '');
-    return /^(\+?20)?1[0125]\d{8}$/.test(digits);
+    return /^(?:\+?20|0020|0)?1[0125]\d{8}$/.test(digits);
   }
 
   function submitBooking(ev) {
